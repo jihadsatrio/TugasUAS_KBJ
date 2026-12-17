@@ -3,20 +3,7 @@
 UAS Komputasi Berbasis Jaringan — Kelompok 3, S2 Informatika UNESA.
 Pipeline ETL terdistribusi: **Celery Beat → RabbitMQ (Topic Exchange) → Celery Workers → MySQL**, dipantau dengan **Flower**.
 
-```
- Celery Beat ──tick──▶ [hotspot.scheduler.tick] ──▶ q.scheduler ─┐
-                                                                 ▼
-                                    worker-extract (baca CSV/JSON + validasi GeoJSON, pecah batch)
-                                                   │
-               ┌───────── hotspot.transform.vegetation ─────────┐   hotspot.transform.nonveg
-               ▼                                                 ▼
-     q.transform.vegetation (PRIORITAS, type 0)        q.transform.nonveg (type 1,2,3)
-     worker-transform-veg                               worker-transform-nonveg
-               │  hotspot.load.vegetation                        │ hotspot.load.nonveg
-               └──────────────────────┬──────────────────────────┘
-                                      ▼  binding hotspot.load.#
-                                   q.load → worker-load → MySQL (hotspot, hotspot_summary, ingestion_log)
-```
+
 
 ## Struktur proyek
 

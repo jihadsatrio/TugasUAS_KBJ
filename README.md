@@ -97,19 +97,4 @@ Unit test: `docker compose exec worker-extract pytest -q`
 5. Atur Docker Desktop (Settings → Resources) agar memakai minimal 4 CPU sebelum benchmark, karena jumlah core
    menentukan hasil Uji 1 dan Uji 3.
 
-## Keputusan desain (bisa dikutip di laporan)
 
-- **Idempoten**: `record_hash` = SHA-1(lat, lon, tanggal, jam, satelit, instrumen) dengan indeks UNIQUE + `INSERT … ON DUPLICATE KEY UPDATE`.
-  Rekap dihitung ulang dari tabel `hotspot` untuk (provinsi, kabupaten, tanggal) yang terdampak, bukan ditambah +1, jadi aman bila task diulang.
-- **Keandalan**: `task_acks_late` + `prefetch_multiplier=1` (pesan tidak hilang bila worker mati, pembagian kerja merata);
-  Load worker otomatis retry dengan backoff saat deadlock MySQL.
-- **Jendela waktu**: `ingestion_log` mencatat setiap jendela (UNIQUE per run), sehingga Beat tidak memproses jendela yang sama dua kali.
-- **Kelas FRP**: Rendah < 5 MW ≤ Sedang < 20 MW ≤ Tinggi (median data 4,69 MW; ubah lewat `FRP_LOW_MAX`/`FRP_MEDIUM_MAX`).
-- **Titik di laut/garis pantai**: dicocokkan ke wilayah terdekat (≤ 0,1° ≈ 11 km), ditandai `geo_match='nearest'`.
-
-## Catatan
-
-- GeoJSON bawaan berasal dari GADM (versi lama, 33–34 provinsi; Papua belum dimekarkan).
-  Untuk 38 provinsi, ganti berkasnya lalu set `GEO_PROVINCE_FIELD`/`GEO_REGENCY_FIELD` sesuai nama properti.
-- Hasil kecepatan sangat bergantung jumlah core CPU. Di mesin 2 core, pipeline antrean hanya sedikit lebih cepat dari baseline
-  karena MySQL, RabbitMQ, dan worker berebut CPU yang sama; jalankan benchmark di laptop/server dengan ≥ 4 core untuk hasil yang representatif.
